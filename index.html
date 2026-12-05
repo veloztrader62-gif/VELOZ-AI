@@ -678,9 +678,7 @@ nav button span {
 
 
 <script>
-
 function openPage(id, button) {
-
     document.querySelectorAll('.page').forEach(page => {
         page.classList.remove('active');
     });
@@ -691,6 +689,36 @@ function openPage(id, button) {
         btn.classList.remove('active');
     });
 
+    if (button) {
+        button.classList.add('active');
+    }
+}
+
+function previewChart(event) {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+        alert('Please select an image.');
+        event.target.value = '';
+        return;
+    }
+
+    if (file.size > 20 * 1024 * 1024) {
+        alert('Image must be below 20MB.');
+        event.target.value = '';
+        return;
+    }
+
+    const preview = document.getElementById('chartPreview');
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = 'block';
+
+    document.getElementById('analysisResult').innerText =
+        'Chart uploaded. Ready for AI analysis.';
+}
+
 async function analyse() {
     const file = document.getElementById('chartFile').files[0];
     const result = document.getElementById('analysisResult');
@@ -699,9 +727,6 @@ async function analyse() {
         alert('Upload a chart screenshot first.');
         return;
     }
-
-    const pair = document.getElementById('instrument').value;
-    const timeframe = document.getElementById('timeframe').value;
 
     result.innerText = 'VELOZ AI is analysing your chart. Please wait...';
 
@@ -713,7 +738,10 @@ async function analyse() {
                 resolve(reader.result.split(',')[1]);
             };
 
-            reader.onerror = () => reject(new Error('Could not read chart image.'));
+            reader.onerror = () => {
+                reject(new Error('Could not read chart image.'));
+            };
+
             reader.readAsDataURL(file);
         });
 
@@ -727,8 +755,8 @@ async function analyse() {
                 body: JSON.stringify({
                     imageBase64: imageBase64,
                     mimeType: file.type,
-                    symbol: pair,
-                    timeframe: timeframe
+                    symbol: document.getElementById('instrument').value,
+                    timeframe: document.getElementById('timeframe').value
                 })
             }
         );
@@ -748,7 +776,7 @@ async function analyse() {
             'Take Profit: ' + (data.takeProfit ?? 'Not provided') + '\n' +
             'Risk/Reward: ' + (data.riskReward ?? 'Not provided') + '\n\n' +
             'Reason: ' + (data.reason || 'No explanation provided.') +
-            '\n\nPlease verify all analysis before trading.';
+            '\n\nVerify the analysis before considering any trade.';
 
     } catch (error) {
         result.innerText =
@@ -756,56 +784,16 @@ async function analyse() {
             '\n\nNo trading signal generated.';
     }
 }
-    if(!file.type.startsWith('image/')) {
-        alert('Please select an image.');
-        return;
-    }
-
-    if(file.size > 20 * 1024 * 1024) {
-        alert('Image must be below 20MB.');
-        return;
-    }
-
-    const preview = document.getElementById('chartPreview');
-
-    preview.src = URL.createObjectURL(file);
-    preview.style.display = 'block';
-
-    document.getElementById('analysisResult').innerText =
-        'Chart uploaded. Waiting for AI backend integration.';
-}
-
-
-function analyse() {
-
-    const file = document.getElementById('chartFile').files[0];
-
-    if(!file) {
-        alert('Upload a chart screenshot first.');
-        return;
-    }
-
-    const pair = document.getElementById('instrument').value;
-    const timeframe = document.getElementById('timeframe').value;
-
-    document.getElementById('analysisResult').innerText =
-        'Chart received: ' + pair + ' / ' + timeframe +
-        '. Real AI analysis is not connected yet. No trading signal generated.';
-}
-
 
 function mt5Setup() {
-
     document.getElementById('mt5Result').innerText =
         'Setup received. Secure backend integration is still required.';
 }
 
-
 function saveBotSettings() {
-
     const risk = Number(document.getElementById('risk').value);
 
-    if(risk <= 0 || risk > 2) {
+    if (risk <= 0 || risk > 2) {
         alert('Risk must be above 0 and no more than 2%.');
         return;
     }
